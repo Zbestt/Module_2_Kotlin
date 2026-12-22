@@ -2,6 +2,14 @@
 
 В одном Android-приложении собраны практические задания 1–8. На главном экране выберите карточку нужного примера. Первый пункт объединяет список и тему. Для просмотра списка из трёх задач откройте TodoList.
 
+## Исходники и тесты
+
+Ветка `module-3` содержит третью практическую часть курса. Чтобы открыть именно её, скачайте [ZIP с проектом](https://github.com/Zbestt/Module_2_Kotlin/archive/refs/heads/module-3.zip) или выполните команду
+
+    git clone --branch module-3 --single-branch https://github.com/Zbestt/Module_2_Kotlin.git Module_3_Kotlin
+
+[Приложение](app/src/main/java/com/example/todolist) · [Модульные тесты](app/src/test/java/com/example/todolist) · [UI-тесты](app/src/androidTest/java/com/example/todolist) · [Запуски сборки](https://github.com/Zbestt/Module_2_Kotlin/actions?query=branch%3Amodule-3)
+
 ## Запуск
 
 Распакуйте проект, откройте в Android Studio каталог с settings.gradle.kts и дождитесь синхронизации Gradle. Для сборки нужны JDK 17, Android SDK Platform 35, доступ к Google Maven, Maven Central и Gradle. В проект включён Gradle Wrapper 8.9. Конфигурация app рассчитана на Android 7.0 (API 24) и выше.
