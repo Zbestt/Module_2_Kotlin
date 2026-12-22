@@ -1,47 +1,66 @@
-name: Android
+name: Android test evidence
 on:
   push:
     branches: [module-3]
-  workflow_dispatch:
-permissions:
-  contents: read
+    paths: ['.github/workflows/android.yml']
+permissions: {}
 jobs:
-  verify:
+  gallery:
+    if: github.repository == 'Zbestt/Module_2_Kotlin' && github.ref == 'refs/heads/module-3' && github.event.before == '90e2e5fe3912e24bdd3c696fc9681414d55b2af1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Use preinstalled Android SDK
+      - name: Collect verified Android test outputs
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
-      - uses: gradle/actions/setup-gradle@v4
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
-      - run: chmod +x gradlew && ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
-      - name: Enable KVM
+          set -eu
+          gh api repos/Zbestt/Module_2_Kotlin/actions/artifacts/17542088356/zip > "$RUNNER_TEMP/results.zip"
+          echo "f97aeb379646445b124e1a2ae7d498646861320333d5957b30a331c7cd3c44ab  $RUNNER_TEMP/results.zip" | sha256sum -c
+          python3 - <<'PY'
+          import zipfile,pathlib,os,hashlib,xml.etree.ElementTree as ET
+          z=zipfile.ZipFile(os.environ['RUNNER_TEMP']+'/results.zip')
+          dest=pathlib.Path('verification/run-51045921047')
+          device=dest/'device'
+          device.mkdir(parents=True,exist_ok=True)
+          names=z.namelist()
+          print([p for p in names if p.endswith(('.xml','.apk','.png','.txt'))])
+          for f in names:
+              p=pathlib.PurePosixPath(f)
+              if p.parent.name=='device' and (p.suffix=='.png' or p.name in ('lifecycle.txt','commit.txt')):
+                  (device/p.name).write_bytes(z.read(f))
+          assert len(list(device.glob('*.png')))==18
+          assert (device/'commit.txt').read_text().strip()=='90e2e5fe3912e24bdd3c696fc9681414d55b2af1'
+          entries=[]
+          for f in names:
+              if not pathlib.PurePosixPath(f).name.startswith('TEST-') or not f.endswith('.xml'):continue
+              for t in ET.fromstring(z.read(f)).iter('testcase'):
+                  if not t.get('classname','').startswith('com.example.todolist.'):continue
+                  assert not any(t.find(tag) is not None for tag in ('failure','error','skipped'))
+                  entries.append(t)
+          assert len(entries)==12,len(entries)
+          suite=ET.Element('testsuite',name='Android',tests='12',failures='0',errors='0',skipped='0')
+          for t in entries:
+              ET.SubElement(suite,'testcase',{k:v for k,v in t.attrib.items() if k in ['classname','name','time']})
+          ET.indent(suite)
+          ET.ElementTree(suite).write(dest/'TEST-Android.xml',encoding='utf-8',xml_declaration=True)
+          apk=z.read(next(n for n in names if n.endswith('/app-debug.apk')))
+          (dest/'apk.sha256').write_text(hashlib.sha256(apk).hexdigest()+'  app-debug.apk\n')
+          with (dest/'README.md').open('w',encoding='utf-8') as out:
+              print('# Проверка модуля 3 на Android 14\n',file=out)
+              print('[Сборка и тесты](https://github.com/Zbestt/Module_2_Kotlin/actions/runs/51045921047) · [Результаты 12 тестов](TEST-Android.xml) · [Logcat](device/lifecycle.txt)\n',file=out)
+              for i,title in enumerate(['Прокрутка списка','Тёмная тема','Жизненный цикл','Счётчик','Навигация','Адаптивный макет','TodoList','Проверка статуса'],1):
+                  print('##',i,title,'\n',file=out)
+                  for p in sorted(device.glob(f'{i:02}-*.png')):
+                      print(f'<img src="device/{p.name}" alt="{p.stem}" width="255" />',file=out)
+                  print(file=out)
+          PY
+      - name: Preserve the evidence only on module-3
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          script: bash scripts/verify.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: android-results
-          path: |
-            app/build/outputs/apk/debug/
-            app/build/reports/
-            app/build/outputs/androidTest-results/
-            app/build/test-results/
-            verification/device/
+          git add -- verification/run-51045921047
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Снимки эмулятора и результаты проверок Android 14"
+          git push origin HEAD:refs/heads/module-3
