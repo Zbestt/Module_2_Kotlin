@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="Android" tests="12" failures="0" errors="0" skipped="0">
+  <testcase name="checkboxChangesStatusInBothDirections" classname="com.example.todolist.ModuleFlowTest" time="2.943" />
+  <testcase name="allThreeJsonTasksAreVisible" classname="com.example.todolist.ModuleFlowTest" time="1.692" />
+  <testcase name="homeNavigatesToDetailsAndBack" classname="com.example.todolist.ModuleFlowTest" time="2.021" />
+  <testcase name="counterSurvivesActivityRecreation" classname="com.example.todolist.ModuleFlowTest" time="2.339" />
+  <testcase name="listToDetailAndBack" classname="com.example.todolist.ModuleFlowTest" time="2.279" />
+  <testcase name="startsAtZeroAndIncrements" classname="com.example.todolist.CounterViewModelTest" time="0.012" />
+  <testcase name="unknownIdLeavesListUnchanged" classname="com.example.todolist.TodoRepositoryTest" time="0.128" />
+  <testcase name="parallelTogglesAreSerialized" classname="com.example.todolist.TodoRepositoryTest" time="0.037" />
+  <testcase name="toggleChangesOnlySelectedTask" classname="com.example.todolist.TodoRepositoryTest" time="0.003" />
+  <testcase name="emptySourceRemainsEmpty" classname="com.example.todolist.TodoRepositoryTest" time="0.002" />
+  <testcase name="getTodosReturnsThreeTasks" classname="com.example.todolist.TodoRepositoryTest" time="0.014" />
+  <testcase name="duplicateIdsAreRejected" classname="com.example.todolist.TodoRepositoryTest" time="0.01" />
+</testsuite>
